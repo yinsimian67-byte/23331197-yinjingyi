@@ -1,4 +1,115 @@
-# 实验二Local Multimodal AI Agent
+# 实验一：基于 CLIP 的噪声标签检测
+
+本项目使用预训练 CLIP 模型对图像进行零样本分类，并将模型预测结果与数据集中的原始标签进行比较，从而筛选出可能存在噪声的标签。
+
+## 方法简介
+
+程序的主要流程如下：
+
+1. 从 `experiment_1_infos.json` 读取图片文件名和原始标签。
+2. 递归扫描图片目录，并根据文件名匹配元数据中的图片。
+3. 使用 CLIP 的图像编码器提取图像特征。
+4. 使用多种英文提示词模板编码候选类别文本，并对同一类别的同义词及模板取最大相似度。
+5. 计算每张图片的预测类别、原始标签得分以及分歧分数。
+6. 按分歧分数从高到低排序，输出疑似噪声标签。
+
+分歧分数定义为：
+
+```text
+分歧分数 = 其他类别中的最高得分 - 原始标签得分
+```
+
+分数越高，表示 CLIP 对原始标签越不认可，越值得人工复核。
+
+## 环境依赖
+
+建议使用 Python 3.9 及以上版本，并安装以下依赖：
+
+```bash
+pip install torch torchvision pillow tqdm git+https://github.com/openai/CLIP.git
+```
+
+如果使用 GPU，请根据 CUDA 版本安装对应的 PyTorch。运行时也可以通过 `--device cuda` 显式指定 GPU，或使用默认的 `--device auto` 自动选择可用设备。
+
+## 数据组织
+
+默认情况下，程序期望数据目录结构类似于：
+
+```text
+/path/to/experiment1/
+├── experiment_1_infos.json
+└── images/
+    ├── image_001.JPEG
+    ├── image_002.JPEG
+    └── ...
+```
+
+元数据 JSON 应为非空列表，每条记录至少包含以下字段之一组：
+
+```json
+[
+  {
+    "filename": "n02105641_12123.JPEG",
+    "annotation_cls": "Old English sheepdog, bobtail"
+  }
+]
+```
+
+程序也兼容 `image_name`/`label` 字段。图片文件名在图片目录中应保持唯一，否则程序会停止并提示重复文件名。
+
+## 运行方式
+
+### 使用默认参数
+
+```bash
+python run_clip_detection.py
+```
+
+脚本中的默认路径适用于原实验环境。如果在本地运行，建议显式指定数据目录、图片目录、模型路径和输出目录：
+
+```bash
+python run_clip_detection.py \
+  --data-root /path/to/experiment1 \
+  --image-dir /path/to/experiment1/images \
+  --model /path/to/CLIP/ViT-B-32.pt \
+  --output-dir ./clip_results \
+  --device auto \
+  --batch-size 64 \
+  --top-k 50
+```
+
+如果元数据文件不在数据根目录下，或者文件名不是 `experiment_1_infos.json`，可以使用 `--json` 指定：
+
+```bash
+python run_clip_detection.py \
+  --data-root /path/to/experiment1 \
+  --image-dir /path/to/experiment1/images \
+  --json /path/to/experiment_1_infos.json
+```
+
+`--model` 可以是本地 CLIP checkpoint 文件、包含 checkpoint 的目录，也可以是官方模型别名，例如 `ViT-B/32`。使用官方别名时，CLIP 可能会尝试下载模型权重。
+
+## 输出文件
+
+程序会在 `--output-dir` 指定的目录中生成：
+
+| 文件 | 说明 |
+| --- | --- |
+| `all_predictions_ranked.csv` | 所有图片的预测结果，按分歧分数降序排列 |
+| `noisy_labels_topK.csv` | 分歧分数最高的 Top-K 图片详细结果 |
+| `noisy_labels_topK.json` | Top-K 详细结果的 JSON 版本 |
+| `noisy_labels_submission.csv` | 仅包含 `filename` 和 `true_label` 的提交文件 |
+| `noisy_labels_submission.json` | 提交文件的 JSON 版本 |
+
+其中 `K` 由 `--top-k` 指定。详细结果中的常用字段包括：
+
+- `original_label`：数据集提供的原始标签；
+- `predicted_label`：CLIP 预测的标签；
+- `predicted_confidence`：基于类别相似度计算的归一化置信度；
+- `disagreement_margin`：用于排序的分歧分数；
+- `top5_predictions`：得分最高的五个候选类别。
+
+#实验二Local Multimodal AI Agent
 
 本项目实现本地论文语义搜索、论文主题分类整理和以文搜图。默认不需要训练模型，首次运行会从 Hugging Face 下载模型。
 
