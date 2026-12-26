@@ -1,6 +1,6 @@
-# 实验一：基于 CLIP 的噪声标签检测
+# 实验一：基于 CLIP 的噪声标签检测 实验二Local Multimodal AI Agent
 
-本项目使用预训练 CLIP 模型对图像进行零样本分类，并将模型预测结果与数据集中的原始标签进行比较，从而筛选出可能存在噪声的标签。
+实验一使用预训练 CLIP 模型对图像进行零样本分类，并将模型预测结果与数据集中的原始标签进行比较，从而筛选出可能存在噪声的标签。
 
 ## 方法简介
 
@@ -108,6 +108,7 @@ python run_clip_detection.py \
 - `predicted_confidence`：基于类别相似度计算的归一化置信度；
 - `disagreement_margin`：用于排序的分歧分数；
 - `top5_predictions`：得分最高的五个候选类别。
+
 
 #实验二Local Multimodal AI Agent
 
